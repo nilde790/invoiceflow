@@ -1,7 +1,17 @@
+using Invoices.Api.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Registrazione dei servizi (Dependency Injection): tutto PRIMA di builder.Build().
 builder.Services.AddOpenApi();
+
+// La connection string arriva da user-secrets in sviluppo, da variabile d'ambiente in Docker
+// (ConnectionStrings__Invoices): mai scritta in appsettings.json.
+builder.Services.AddDbContext<InvoicesDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Invoices")));
+
+builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 

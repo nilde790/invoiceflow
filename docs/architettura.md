@@ -88,7 +88,7 @@ Perché un duplicato è un successo: se il robot va in timeout ma la prima chiam
 | --- | --- |
 | `Invoices.Api` con `dotnet run` | 5080 (http), 7080 (https) |
 | `Invoices.Api` in Docker | 8080 (`api:8080` dentro Compose) |
-| PostgreSQL | 5432 (`db:5432` dentro Compose) |
+| PostgreSQL | 5433 sull'host (la 5432 è occupata da un altro progetto), `db:5432` dentro Compose |
 | Adminer (interfaccia web del DB) | 8082 |
 | MuleSoft in locale | 8081 |
 
