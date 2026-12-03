@@ -1,0 +1,63 @@
+# ─── Segreti e configurazione locale ────────────────────────────
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+appsettings.*.local.json
+# UiPath: il Config.xlsx va committato, le credenziali NO (stanno negli Asset di Orchestrator)
+
+# ─── .NET ───────────────────────────────────────────────────────
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+TestResults/
+artifacts/
+*.user
+*.suo
+*.rsuser
+*.userprefs
+.vs/
+.idea/
+*.DotSettings.user
+coverage*.xml
+coverage*.json
+*.coverage
+
+# ─── MuleSoft (Anypoint Studio / Code Builder) ──────────────────
+mule/**/target/
+mule/**/.mule/
+mule/**/.settings/
+mule/**/.classpath
+mule/**/.project
+mule/**/.tooling-project/
+mule/**/.exchange_modules/
+mule/**/.exchange_modules_tmp/
+
+# ─── UiPath ─────────────────────────────────────────────────────
+# .local contiene cache e stato della macchina: non va condiviso.
+# .objects (Object Repository) e .screenshots invece SI committano.
+uipath/**/.local/
+uipath/**/.tmh/
+uipath/**/*.nupkg
+
+# ─── Dati di runtime della demo ─────────────────────────────────
+samples/inbox/
+samples/processed/
+samples/failed/
+samples/reports/
+
+# ─── Node (client MCP, script) ──────────────────────────────────
+node_modules/
+
+# ─── Sistema operativo ed editor ────────────────────────────────
+Thumbs.db
+desktop.ini
+.DS_Store
+*.swp
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json

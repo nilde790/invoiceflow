@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    Impostazioni comuni a TUTTI i progetti sotto questa cartella.
+    MSBuild importa questo file in automatico in ogni .csproj: non serve referenziarlo.
+  -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- I warning sui null diventano errori: "string?" va gestito, non ignorato. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+
+    <!-- Build deterministiche e riproducibili (stesso input = stesso output), utile in CI. -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

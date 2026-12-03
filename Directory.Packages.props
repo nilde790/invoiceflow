@@ -1,0 +1,23 @@
+<Project>
+  <!--
+    Central Package Management: le VERSIONI dei pacchetti NuGet stanno solo qui,
+    i .csproj contengono solo <PackageReference Include="..." /> senza Version.
+    `dotnet add package <Nome>` aggiorna questo file da solo.
+    Attenzione: senza l'opzione version prende l'ultima versione, che può richiedere net11.0.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup Label="ASP.NET Core (allineare alla patch del runtime 10.0.x)">
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+  </ItemGroup>
+
+  <!--
+    Test: xUnit v3 sulla Microsoft.Testing.Platform (MTP), attivata in global.json.
+    Niente Microsoft.NET.Test.Sdk / xunit.runner.visualstudio / coverlet.collector: sono del vecchio VSTest.
+  -->
+  <ItemGroup Label="Test">
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+</Project>

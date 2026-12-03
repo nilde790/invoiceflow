@@ -1,0 +1,37 @@
+# Normalizza i fine riga: LF nel repository, quello nativo nel checkout.
+* text=auto
+
+# Script e file letti da container Linux: sempre LF, anche su Windows.
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+*.yaml      text eol=lf
+*.yml       text eol=lf
+.env.example text eol=lf
+
+# Script Windows: sempre CRLF.
+*.ps1  text eol=crlf
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+
+# Sorgenti (diff leggibili).
+*.cs      text diff=csharp
+*.csproj  text
+*.slnx    text
+*.props   text
+*.xaml    text
+*.xml     text
+*.dwl     text
+*.raml    text
+*.md      text diff=markdown
+*.json    text
+
+# Binari: nessuna conversione, nessun diff testuale.
+*.pdf   binary
+*.xlsx  binary
+*.png   binary
+*.jpg   binary
+*.gif   binary
+*.ico   binary
+*.jar   binary
+*.nupkg binary
+*.p7m   binary

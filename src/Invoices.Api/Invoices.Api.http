@@ -1,0 +1,14 @@
+# Richieste di prova: si eseguono da Visual Studio o da VS Code (estensione REST Client / C# Dev Kit).
+# Porte: 5080 con `dotnet run`, 8080 quando l'API gira in Docker.
+
+@baseUrl = http://localhost:5080
+
+GET {{baseUrl}}/
+Accept: text/plain
+
+###
+
+GET {{baseUrl}}/openapi/v1.json
+Accept: application/json
+
+###
