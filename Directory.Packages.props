@@ -15,6 +15,10 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
+  <ItemGroup Label="Documentazione API">
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.2" />
+  </ItemGroup>
+
   <!--
     Test: xUnit v3 sulla Microsoft.Testing.Platform (MTP), attivata in global.json.
     Niente Microsoft.NET.Test.Sdk / xunit.runner.visualstudio / coverlet.collector: sono del vecchio VSTest.

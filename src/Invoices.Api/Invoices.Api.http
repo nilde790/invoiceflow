@@ -1,14 +1,51 @@
 # Richieste di prova: si eseguono da Visual Studio o da VS Code (estensione REST Client / C# Dev Kit).
-# Porte: 5080 con `dotnet run`, 8080 quando l'API gira in Docker.
+# Porte: 5080 con `dotnet run`, 8080 quando l'API gira in Docker. Interfaccia interattiva: {{baseUrl}}/scalar
 
 @baseUrl = http://localhost:5080
+@vat = IT01234567890
 
-GET {{baseUrl}}/
-Accept: text/plain
+### Crea un fornitore
+POST {{baseUrl}}/api/suppliers
+Content-Type: application/json
+
+{ "vatNumber": " it 01234567890 ", "name": "Acme Forniture S.r.l." }
+
+### Cerca il fornitore per partita IVA
+GET {{baseUrl}}/api/suppliers/{{vat}}
+
+### Registra una fattura
+# @name createInvoice
+POST {{baseUrl}}/api/invoices
+Content-Type: application/json
+
+{
+  "supplierVatNumber": "{{vat}}",
+  "number": "2026/118",
+  "issueDate": "2026-11-15",
+  "currency": "EUR",
+  "totalAmount": 1250.00,
+  "source": "http-file"
+}
+
+### Stessa fattura una seconda volta: oggi 500, dopo il G2 deve diventare 409 duplicate-invoice
+POST {{baseUrl}}/api/invoices
+Content-Type: application/json
+
+{ "supplierVatNumber": "{{vat}}", "number": "2026/118", "issueDate": "2026-11-15", "currency": "EUR", "totalAmount": 1250.00 }
+
+### Elenco filtrato e paginato
+GET {{baseUrl}}/api/invoices?status=Received&supplierVat={{vat}}&page=1&pageSize=20
+
+### Transizioni (usa l'id della fattura creata sopra)
+@invoiceId = {{createInvoice.response.body.$.id}}
+
+POST {{baseUrl}}/api/invoices/{{invoiceId}}/submit
 
 ###
+POST {{baseUrl}}/api/invoices/{{invoiceId}}/approve
+Content-Type: application/json
 
-GET {{baseUrl}}/openapi/v1.json
-Accept: application/json
+{ "decidedBy": "mario.rossi" }
 
 ###
+POST {{baseUrl}}/api/invoices/{{invoiceId}}/pay
