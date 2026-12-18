@@ -4,6 +4,9 @@
 !.env.example
 *.pfx
 *.p12
+*.key
+*.pem
+secrets/
 appsettings.*.local.json
 # UiPath: il Config.xlsx va committato, le credenziali NO (stanno negli Asset di Orchestrator)
 

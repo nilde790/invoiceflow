@@ -1,0 +1,75 @@
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+  xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+  xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+  xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+  xmlns:http="http://www.mulesoft.org/schema/mule/http"
+  xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="
+    http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+    http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+    http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+    http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+    http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
+
+  <http:listener-config name="invoiceHttpListener">
+    <http:listener-connection host="127.0.0.1" port="8081"/>
+  </http:listener-config>
+
+  <secure-properties:config name="secureDevProperties"
+    file="secure-dev.yaml"
+    key="${INVOICEFLOW_MULE_DEV_KEY}">
+    <secure-properties:encrypt algorithm="AES" mode="GCM" useRandomIVs="true" />
+  </secure-properties:config>
+
+  <http:request-config name="invoicesBackend">
+    <http:request-connection host="localhost" port="8080"/>
+  </http:request-config>
+
+  <apikit:config name="invoiceApi" api="api/invoice-process-api.openapi.json"
+    httpStatusVarName="httpStatus" outboundHeadersMapName="outboundHeaders">
+    <apikit:flow-mappings>
+      <apikit:flow-mapping resource="/api/v1/invoices" action="post" flow-ref="processInvoice"/>
+    </apikit:flow-mappings>
+  </apikit:config>
+
+  <flow name="invoiceApiMain">
+    <http:listener config-ref="invoiceHttpListener" path="/*">
+      <http:response statusCode="#[vars.httpStatus default 200]">
+        <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+      </http:response>
+      <http:error-response statusCode="#[vars.httpStatus default 500]">
+        <http:body>#[payload]</http:body>
+        <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+      </http:error-response>
+    </http:listener>
+    <apikit:router config-ref="invoiceApi"/>
+    <error-handler>
+      <on-error-propagate type="APIKIT:BAD_REQUEST" logException="false">
+        <set-variable variableName="httpStatus" value="#[400]"/>
+        <set-payload mimeType="application/problem+json"
+          value="#[output application/json --- { title: 'Richiesta non valida', status: 400, code: 'invalid-invoice-request', correlationId: correlationId }]"/>
+      </on-error-propagate>
+    </error-handler>
+  </flow>
+
+  <flow name="processInvoice">
+    <ee:transform doc:name="Prepara il body per .NET">
+      <ee:message>
+        <ee:set-payload resource="dw/create-invoice-request.dwl"/>
+      </ee:message>
+    </ee:transform>
+
+    <http:request method="POST" config-ref="invoicesBackend" path="/api/invoices"
+      followRedirects="false">
+      <http:headers>#[{'X-Api-Key': Mule::p('secure::backend.apiKey')}]</http:headers>
+      <http:response-validator>
+        <http:success-status-code-validator values="201"/>
+      </http:response-validator>
+    </http:request>
+
+    <set-variable variableName="httpStatus" value="#[attributes.statusCode]"/>
+    <set-payload doc:name="Risposta per il robot"
+      value="#[output application/json --- { id: payload.id, status: payload.status }]"/>
+  </flow>
+</mule>

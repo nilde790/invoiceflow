@@ -27,10 +27,13 @@ csharp_style_namespace_declarations = file_scoped:warning
 # using fuori dal namespace, System per primo.
 csharp_using_directive_placement = outside_namespace:suggestion
 dotnet_sort_system_directives_first = true
+# Il namespace segue la cartella: src/Invoices.Api/Features/Invoices → Invoices.Api.Features.Invoices
+dotnet_style_namespace_match_folder = true
+dotnet_diagnostic.IDE0130.severity = warning
 # var quando il tipo è evidente.
 csharp_style_var_when_type_is_apparent = true:suggestion
 # Graffe sempre, anche per if di una riga.
-csharp_prefer_braces = true:suggestion
+csharp_prefer_braces = true:warning
 # Preferisci le espressioni moderne.
 csharp_style_prefer_switch_expression = true:suggestion
 csharp_style_prefer_pattern_matching = true:suggestion
@@ -38,7 +41,7 @@ dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
 
 # Convenzioni di naming.
 # Campi privati: _camelCase
-dotnet_naming_rule.private_fields_underscore.severity = suggestion
+dotnet_naming_rule.private_fields_underscore.severity = warning
 dotnet_naming_rule.private_fields_underscore.symbols = private_fields
 dotnet_naming_rule.private_fields_underscore.style = underscore_camel
 dotnet_naming_symbols.private_fields.applicable_kinds = field
@@ -46,17 +49,29 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 # Interfacce: IPascalCase
-dotnet_naming_rule.interfaces_i_prefix.severity = suggestion
+dotnet_naming_rule.interfaces_i_prefix.severity = warning
 dotnet_naming_rule.interfaces_i_prefix.symbols = interfaces
 dotnet_naming_rule.interfaces_i_prefix.style = i_prefix
 dotnet_naming_symbols.interfaces.applicable_kinds = interface
 dotnet_naming_style.i_prefix.required_prefix = I
 dotnet_naming_style.i_prefix.capitalization = pascal_case
 # Metodi async: suffisso Async
-dotnet_naming_rule.async_methods_suffix.severity = suggestion
+dotnet_naming_rule.async_methods_suffix.severity = warning
 dotnet_naming_rule.async_methods_suffix.symbols = async_methods
 dotnet_naming_rule.async_methods_suffix.style = async_suffix
 dotnet_naming_symbols.async_methods.applicable_kinds = method
 dotnet_naming_symbols.async_methods.required_modifiers = async
 dotnet_naming_style.async_suffix.required_suffix = Async
 dotnet_naming_style.async_suffix.capitalization = pascal_case
+
+# Le severità "warning" sono verificate anche in build (EnforceCodeStyleInBuild in Directory.Build.props).
+
+# ─── Test ───────────────────────────────────────────────────────
+[tests/**/*.cs]
+# Nomi dei test come frasi (Submit_is_only_allowed_from_received): convenzione diffusa e leggibile nei report.
+dotnet_diagnostic.CA1707.severity = none
+
+# ─── Codice generato ────────────────────────────────────────────
+[src/**/Migrations/*.cs]
+# Le migration le scrive "dotnet ef": non si riformattano a mano, quindi niente analisi di stile.
+generated_code = true

@@ -34,7 +34,9 @@ Per questo il robot (RPA) serve solo per i PDF. L'XML, che è già un dato strut
 - "Sopra 5.000 € serve un'approvazione": **regola di processo**, cambia da cliente a cliente → configurazione di MuleSoft.
 - "Il PDF deve contenere una partita IVA": **controllo di forma** all'ingresso → robot, e di nuovo in .NET.
 
-## Flusso di una fattura PDF
+## Flusso di una fattura PDF (architettura obiettivo)
+
+La [verifica G7](piano.md#punto-di-ripresa--g8) ha coperto il tratto dal POST a Mule alla creazione in PostgreSQL. La scelta della soglia, le transizioni e le notifiche sono previste da G8; il robot UiPath entra nelle fasi successive.
 
 ```mermaid
 sequenceDiagram
@@ -52,7 +54,7 @@ sequenceDiagram
     P->>Q: prende un elemento
     P->>P: estrae e controlla i campi
     P->>M: POST /api/v1/invoices (X-Correlation-Id)
-    M->>M: DataWeave: normalizza P.IVA, data, importo
+    M->>M: DataWeave: mapping, normalizza data e importo
     M->>A: POST /api/invoices (X-Api-Key)
     A->>DB: INSERT (vincolo unico P.IVA + numero)
     A-->>M: 201 Created, stato Received
@@ -67,6 +69,8 @@ sequenceDiagram
 ```
 
 ## Gestione degli errori
+
+Il comportamento descritto di seguito è l'obiettivo delle tappe G8 e G9 per l'integrazione MuleSoft.
 
 Ogni tipo di errore ha **un solo** componente che decide se riprovare.
 
@@ -109,6 +113,6 @@ Vincoli di rete:
 
 Quando si arriva a quelle fasi:
 
-- `mule/invoice-process-api/`: progetto Maven creato da Anypoint Code Builder o Studio. Trasformazioni DataWeave in `src/main/resources/dwl/`, configurazione per ambiente in `config-dev.yaml`, test MUnit in `src/test/munit/`.
+- `mule/invoice-process-api/`: progetto Maven creato da Anypoint Code Builder. Flusso in `src/main/mule/invoice-process-api.xml`, contratto OAS in `src/main/resources/api/`, trasformazioni DataWeave in `src/main/resources/dw/`, Secure Properties per l'accesso al backend e script locali di build e avvio in `scripts/`. La configurazione della soglia per ambiente e i test MUnit in `src/test/munit/` sono previsti nelle tappe successive.
 - `uipath/InvoiceDispatcher/` e `uipath/InvoicePerformer/` (quest'ultimo dal template REFramework). Si committano `project.json`, i workflow, `Data/Config.xlsx`, `.objects/`, `.screenshots/`; non si committa `.local/`.
 - `samples/invoices/`: fatture di prova inventate (6 sotto soglia, 2 sopra, 1 senza partita IVA, 1 con totale illeggibile, 1 duplicato con nome diverso). Le cartelle di lavoro `samples/inbox`, `processed`, `failed`, `reports` sono escluse da Git.

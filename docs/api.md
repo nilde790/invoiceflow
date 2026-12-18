@@ -1,13 +1,14 @@
 # Contratti API (bozza)
 
-Bozza di partenza: la fonte di verità diventa la specifica OpenAPI generata da `Invoices.Api` (fase 1) e la specifica OAS di `invoice-process-api` pubblicata su Exchange (fase 2).
+Questo documento accompagna la specifica OpenAPI generata da `Invoices.Api` e il [contratto OAS di `invoice-process-api`](../mule/invoice-process-api/src/main/resources/api/invoice-process-api.openapi.json). Le funzionalità delle fasi successive sono indicate come previste.
 
 ## Convenzioni comuni
 
-- JSON in `camelCase`, date in formato ISO 8601 (`2026-11-15`), importi come numeri decimali con due cifre (`1250.00`), valuta ISO 4217 (`EUR`).
+- JSON in `camelCase`, date in formato ISO 8601 (`2026-11-15`), importi come numeri JSON (`1250` o `1250.00`) salvati in PostgreSQL con scala 2, valuta ISO 4217 (`EUR`).
 - Partita IVA sempre normalizzata: prefisso paese + numero, maiuscolo, senza spazi (`IT01234567890`).
 - Errori in formato **Problem Details** (RFC 9457, `application/problem+json`), con due estensioni: `code` (stabile, leggibile da una macchina) e `correlationId`.
-- Header: `X-Correlation-Id` su tutte le chiamate; `X-Api-Key` da Mule verso `Invoices.Api`.
+- `X-Correlation-Id` è facoltativo per chi chiama `Invoices.Api`. L'API lo restituisce nell'omonimo header di risposta e usa l'identificativo del server se il valore ricevuto è assente o non valido. Un valore valido contiene da 1 a 128 caratteri tra lettere ASCII, cifre, punti, trattini, underscore e due punti.
+- `X-Api-Key` da Mule verso `Invoices.Api`, obbligatorio per i percorsi `/api/*`. Una chiave mancante o non valida produce `401` con `code = invalid-api-key`. I percorsi `/health` e `/health/ready` sono accessibili senza chiave.
 - Liste paginate: `{ "items": [...], "page": 1, "pageSize": 20, "totalCount": 57 }`.
 
 ## Stati della fattura
@@ -16,7 +17,7 @@ Bozza di partenza: la fonte di verità diventa la specifica OpenAPI generata da 
 stateDiagram-v2
     [*] --> Received: POST /api/invoices
     Received --> PendingApproval: submit
-    Received --> Approved: approve (sotto soglia, approvedBy = system)
+    Received --> Approved: approve (sotto soglia, decidedBy = system)
     PendingApproval --> Approved: approve
     PendingApproval --> Rejected: reject (motivo obbligatorio)
     Approved --> Paid: pay (extra)
@@ -26,11 +27,13 @@ stateDiagram-v2
 
 Ogni transizione non prevista restituisce `409` con `code = invalid-state-transition`.
 
+Per G8, `POST /api/invoices/{id}/approve` riceve `{"decidedBy":"system"}` per l'approvazione automatica ([DTO](../src/Invoices.Api/Features/Invoices/Dtos/ApproveInvoiceRequest.cs)). `POST /api/invoices/{id}/submit` porta la fattura in `PendingApproval` usando l'ID nel percorso.
+
 ## Invoices.Api (.NET, porta 8080 in Docker)
 
 ```text
 GET  /api/suppliers
-POST /api/suppliers                      201 | 400 | 409 P.IVA già presente
+POST /api/suppliers                      201 | 400 | 409 duplicate-supplier
 GET  /api/suppliers/{vatNumber}
 
 POST /api/invoices                       201 | 400 | 409 duplicate-invoice
@@ -89,9 +92,13 @@ Risposta `201 Created`, header `Location: /api/invoices/{id}`:
 }
 ```
 
-`existingInvoiceId` serve a Mule per rispondere in modo idempotente (vedi [architettura.md](architettura.md#gestione-degli-errori)).
+`existingInvoiceId` serve a Mule per rispondere in modo idempotente (vedi [architettura.md](architettura.md#gestione-degli-errori)). Il campo è presente quando l'API riesce a ritrovare la fattura già registrata.
 
 ## invoice-process-api (Mule, porta 8081)
+
+Il [contratto OpenAPI](../mule/invoice-process-api/src/main/resources/api/invoice-process-api.openapi.json) descrive `POST /api/v1/invoices`. La risposta contiene `id` e `status`, con `201` per una fattura nuova e `200` se era già registrata (gestione del duplicato prevista in G8).
+
+La **verifica G7** ha confermato che il POST è collegato a .NET e crea una fattura reale in stato `Received`. La decisione di processo che porterà la fattura ad `Approved` o `PendingApproval` è la prossima tappa. Le altre operazioni nel seguente elenco sono previste per fasi successive.
 
 ```text
 POST /api/v1/invoices                  chiamata dal robot: registra e decide il percorso
@@ -116,3 +123,7 @@ Stesso formato di errore di `Invoices.Api` (Problem Details), così robot e assi
   "queueItemId": "12345"
 }
 ```
+
+Il [mapping G7](../mule/invoice-process-api/src/main/resources/dw/create-invoice-request.dwl) rinomina i campi per il DTO .NET, converte `dd/MM/uuuu` in ISO 8601 e interpreta l'importo con il locale italiano. L'API .NET normalizza la partita IVA. Il mapping usa `EUR` quando `currency` è assente o `null`, come convenzione degli esempi di laboratorio, e fissa `source` a `uipath-robot`. I metadati `sourceFile` e `queueItemId` appartengono all'ingresso del robot.
+
+La coercizione numerica con il pattern `#,##0.##` accetta anche alcuni raggruppamenti irregolari e più di due decimali. Una validazione rigorosa del formato italiano richiede una regola esplicita di ingresso, da valutare nelle fasi successive.

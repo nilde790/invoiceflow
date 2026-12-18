@@ -1,0 +1,151 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Invoice Process API",
+    "version": "0.1.0",
+    "description": "API MuleSoft che riceve le fatture estratte da UiPath e coordina la registrazione e l'approvazione."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8081",
+      "description": "Esecuzione locale di MuleSoft"
+    }
+  ],
+  "paths": {
+    "/api/v1/invoices": {
+      "post": {
+        "operationId": "processInvoice",
+        "summary": "Registra una fattura inviata dal robot",
+        "parameters": [
+          {
+            "name": "X-Correlation-Id",
+            "in": "header",
+            "description": "Identificativo inviato dal robot e propagato alla chiamata verso .NET.",
+            "schema": { "$ref": "#/components/schemas/CorrelationId" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RobotInvoice" },
+              "example": {
+                "supplierVat": " it01234567890 ",
+                "invoiceNumber": "2026/118",
+                "invoiceDate": "15/11/2026",
+                "total": "1.250,00",
+                "currency": null,
+                "sourceFile": "fattura_118.pdf",
+                "queueItemId": "12345"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Nuova fattura registrata e instradata secondo la soglia di approvazione.",
+            "headers": {
+              "X-Correlation-Id": { "$ref": "#/components/headers/CorrelationId" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvoiceResult" },
+                "example": {
+                  "id": "0b9a1c2e-5f0e-4d4f-9a52-3d1f1f6c7a10",
+                  "status": "Approved"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "La fattura era già registrata. La risposta restituisce l'identificativo e lo stato esistenti.",
+            "headers": {
+              "X-Correlation-Id": { "$ref": "#/components/headers/CorrelationId" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvoiceResult" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/InvoiceProblem" },
+          "409": { "$ref": "#/components/responses/InvoiceProblem" },
+          "503": { "$ref": "#/components/responses/InvoiceProblem" }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "CorrelationId": {
+        "description": "Identificativo della richiesta riportato nella risposta.",
+        "schema": { "$ref": "#/components/schemas/CorrelationId" }
+      }
+    },
+    "responses": {
+      "InvoiceProblem": {
+        "description": "Errore in formato Problem Details. 400 per dati non validi, 409 per una transizione vietata e 503 per indisponibilità temporanea del backend.",
+        "headers": {
+          "X-Correlation-Id": { "$ref": "#/components/headers/CorrelationId" }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "RobotInvoice": {
+        "type": "object",
+        "required": ["supplierVat", "invoiceNumber", "invoiceDate", "total"],
+        "properties": {
+          "supplierVat": { "type": "string", "minLength": 1 },
+          "invoiceNumber": { "type": "string", "minLength": 1 },
+          "invoiceDate": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Data da normalizzare, per esempio 15/11/2026."
+          },
+          "total": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Importo da normalizzare, per esempio 1.250,00."
+          },
+          "currency": { "type": "string", "nullable": true },
+          "sourceFile": { "type": "string" },
+          "queueItemId": { "type": "string" }
+        }
+      },
+      "InvoiceResult": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "status": {
+            "type": "string",
+            "enum": ["Received", "PendingApproval", "Approved", "Rejected", "Paid"]
+          }
+        }
+      },
+      "CorrelationId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+        "example": "fattura-118"
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["title", "status", "code", "correlationId"],
+        "properties": {
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "detail": { "type": "string" },
+          "instance": { "type": "string" },
+          "code": { "type": "string" },
+          "correlationId": { "$ref": "#/components/schemas/CorrelationId" }
+        }
+      }
+    }
+  }
+}

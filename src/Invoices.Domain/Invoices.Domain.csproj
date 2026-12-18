@@ -4,8 +4,5 @@
     Dominio puro: entità, enum, macchina a stati, regole.
     Nessun PackageReference e nessun ProjectReference: non dipende da nulla.
   -->
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-  </PropertyGroup>
 
 </Project>

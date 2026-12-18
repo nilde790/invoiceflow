@@ -4,6 +4,17 @@
 
 **Come si lavora**: il codice ripetitivo (entità, DTO, configurazione, Dockerfile, documenti) si genera in fretta; i pezzi che insegnano qualcosa (macchina a stati, gestione errori, flussi MuleSoft, DataWeave, REFramework) si scrivono con calma e si discutono. Ogni blocco chiude con tre domande sul perché delle scelte.
 
+## Punto di ripresa — G8
+
+**G7 è conclusa.** Nella prova del 18 dicembre 2026 una richiesta PowerShell simulava il robot, Mule eseguiva il mapping e chiamava realmente `POST /api/invoices` su .NET. Abbiamo verificato in PostgreSQL che la fattura fittizia `G7-TEST-20261218-153623` esiste, con lo stesso ID restituito da Mule, stato `Received`, importo `1250.00`, data `2026-11-15`, valuta `EUR` e sorgente `uipath-robot`.
+
+- Il flusso corrente in [invoice-process-api.xml](../mule/invoice-process-api/src/main/mule/invoice-process-api.xml) usa APIkit, `Transform Message`, POST al backend con Secure Properties e mapping della risposta `{ id, status }`. Il mapping della richiesta è in [create-invoice-request.dwl](../mule/invoice-process-api/src/main/resources/dw/create-invoice-request.dwl).
+- L'ambiente verificato comprende Mule locale sulla porta `8081`, API .NET in Docker sulla `8080`, PostgreSQL raggiungibile da Windows sulla `5433` e dall'API su `db:5432`. Nell'ambiente di sviluppo usare i container `invoiceflow-db-1` e `invoiceflow-api-1`. Il precedente `invoiceflow-db` è fermo e usa il volume `invoiceflow-pgdata`. Il database Compose usa `invoiceflow_postgres-data`.
+- Per avvio e build usare le [procedure locali del README](../README.md#avvio-locale-di-mule). La richiesta di prova può riutilizzare il fornitore fittizio `IT01234567890` già verificato nel database, scegliendo ogni volta un numero di fattura univoco. Docker e l'inserimento delle credenziali locali possono richiedere l'intervento dell'utente.
+- Backend, configurazione Docker e flusso Mule locale delle tappe precedenti sono già implementati e utilizzati nella prova G7. Per i criteri complessivi di G1–G6, gli esiti della CI e della pubblicazione su Exchange restano da confermare.
+
+Il **primo passo di G8** è leggere i contratti di `POST /api/invoices/{id}/approve` e `/submit` e decidere con l'utente la soglia configurabile. L'architettura propone 5.000 € come esempio. In seguito introdurre il ramo di scelta, chiamare la transizione .NET appropriata, restituire lo stato effettivo, gestire la notifica sopra soglia e il solo `409 duplicate-invoice` come successo. La soglia è espressa in euro nell'esempio e il trattamento delle altre valute è una decisione aperta.
+
 ## Fase 1 — Backend .NET, Docker, CI (giorni 1–4)
 
 **Fatto quando**: `git clone` + `docker compose up` avvia API e database; da Scalar si crea, filtra e approva una fattura; un duplicato dà 409; la CI è verde.
@@ -19,7 +30,7 @@
 
 - [ ] **G5 — Avvio.** Attivazione del trial Anypoint (30 giorni, non prima di oggi), IDE, specifica OAS 3.0 in Design Center, pubblicazione su Exchange, primo flusso.
 - [ ] **G6 — APIkit e backend.** Flussi generati dalla specifica, chiamata a .NET con API key da secure properties, configurazione per ambiente.
-- [ ] **G7 — DataWeave.** Mapping dall'input del robot al modello .NET, in file `.dwl` separati.
+- [x] **G7 — DataWeave.** Mapping dall'input del robot al modello .NET in un file `.dwl` separato, POST reale al backend e persistenza verificata nel database.
 - [ ] **G8 — Logica di processo.** Soglia in configurazione, approvazione automatica oppure attesa + notifica, 409 trattato come successo.
 - [ ] **G9 — Errori.** Gestore globale in formato Problem Details, retry solo sugli errori transitori, correlation id fino a .NET.
 - [ ] **G10 — Test ed extra.** MUnit con backend simulato; endpoint per la FatturaPA XML.

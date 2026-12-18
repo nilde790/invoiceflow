@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, test e immagine Docker
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Installa .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: ga
+
+      - name: Ripristina i pacchetti NuGet
+        run: dotnet restore InvoiceFlow.slnx
+
+      - name: Compila la soluzione
+        run: dotnet build InvoiceFlow.slnx --configuration Release --no-restore
+
+      - name: Esegui i test di dominio e di integrazione
+        run: dotnet test --solution InvoiceFlow.slnx --configuration Release --no-build
+
+      - name: Costruisci l'immagine dell'API
+        run: docker build --tag invoiceflow-api:ci .

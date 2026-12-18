@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    Impostazioni comuni ai progetti di test. MSBuild usa solo il Directory.Build.props più vicino:
+    questa riga importa anche quello della radice, così le impostazioni si sommano.
+  -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <!-- Con Microsoft.Testing.Platform ogni progetto di test è un eseguibile. -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

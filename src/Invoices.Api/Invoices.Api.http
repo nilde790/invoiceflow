@@ -1,21 +1,25 @@
 # Richieste di prova: si eseguono da Visual Studio o da VS Code (estensione REST Client / C# Dev Kit).
 # Porte: 5080 con `dotnet run`, 8080 quando l'API gira in Docker. Interfaccia interattiva: {{baseUrl}}/scalar
+# Imposta Authentication__ApiKey nell'ambiente dell'IDE con la stessa chiave configurata nell'API.
 
 @baseUrl = http://localhost:5080
 @vat = IT01234567890
 
 ### Crea un fornitore
 POST {{baseUrl}}/api/suppliers
+X-Api-Key: {{$processEnv Authentication__ApiKey}}
 Content-Type: application/json
 
 { "vatNumber": " it 01234567890 ", "name": "Acme Forniture S.r.l." }
 
 ### Cerca il fornitore per partita IVA
 GET {{baseUrl}}/api/suppliers/{{vat}}
+X-Api-Key: {{$processEnv Authentication__ApiKey}}
 
 ### Registra una fattura
 # @name createInvoice
 POST {{baseUrl}}/api/invoices
+X-Api-Key: {{$processEnv Authentication__ApiKey}}
 Content-Type: application/json
 
 {
@@ -27,25 +31,30 @@ Content-Type: application/json
   "source": "http-file"
 }
 
-### Stessa fattura una seconda volta: oggi 500, dopo il G2 deve diventare 409 duplicate-invoice
+### Stessa fattura una seconda volta. Atteso 409 duplicate-invoice con existingInvoiceId.
 POST {{baseUrl}}/api/invoices
+X-Api-Key: {{$processEnv Authentication__ApiKey}}
 Content-Type: application/json
 
 { "supplierVatNumber": "{{vat}}", "number": "2026/118", "issueDate": "2026-11-15", "currency": "EUR", "totalAmount": 1250.00 }
 
 ### Elenco filtrato e paginato
 GET {{baseUrl}}/api/invoices?status=Received&supplierVat={{vat}}&page=1&pageSize=20
+X-Api-Key: {{$processEnv Authentication__ApiKey}}
 
 ### Transizioni (usa l'id della fattura creata sopra)
 @invoiceId = {{createInvoice.response.body.$.id}}
 
 POST {{baseUrl}}/api/invoices/{{invoiceId}}/submit
+X-Api-Key: {{$processEnv Authentication__ApiKey}}
 
 ###
 POST {{baseUrl}}/api/invoices/{{invoiceId}}/approve
+X-Api-Key: {{$processEnv Authentication__ApiKey}}
 Content-Type: application/json
 
 { "decidedBy": "mario.rossi" }
 
 ###
 POST {{baseUrl}}/api/invoices/{{invoiceId}}/pay
+X-Api-Key: {{$processEnv Authentication__ApiKey}}

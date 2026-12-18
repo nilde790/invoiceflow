@@ -4,14 +4,22 @@
     MSBuild importa questo file in automatico in ogni .csproj: non serve referenziarlo.
   -->
   <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 
     <!-- I warning sui null diventano errori: "string?" va gestito, non ignorato. -->
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
 
-    <!-- Build deterministiche e riproducibili (stesso input = stesso output), utile in CI. -->
-    <Deterministic>true</Deterministic>
+    <!--
+      Analisi statica: le regole consigliate dell'SDK più recente, e le regole di stile
+      di .editorconfig con severità "warning" verificate anche in build (non solo nell'editor).
+    -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- In CI (GitHub Actions imposta CI=true) ogni warning blocca la build; in locale resta un avviso. -->
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 </Project>

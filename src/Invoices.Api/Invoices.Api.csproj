@@ -2,7 +2,6 @@
 
   <!-- Web API: endpoint, configurazione, EF Core e client HTTP (infrastruttura). -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
     <UserSecretsId>c75aa90c-7661-4b9c-beb7-64c1aee5a475</UserSecretsId>
   </PropertyGroup>
 
